@@ -226,6 +226,11 @@ class EstimatorWrapperDF(
 
         if fitted_delegate_context is None:
             # create a new delegate estimator with the given parameters
+            # Convert RandomState to Generator if present in kwargs
+            if "random_state" in kwargs:
+                from sklearndf._util import convert_random_state
+
+                kwargs["random_state"] = convert_random_state(kwargs["random_state"])
             # noinspection PyProtectedMember
             _native_estimator = type(self).__wrapped__(*args, **kwargs)
             self._reset_fit()
