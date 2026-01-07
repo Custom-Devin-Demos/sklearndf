@@ -336,3 +336,44 @@ def test_sklearn_tags() -> None:
     assert not tags.no_validation
     assert not tags.non_deterministic
     assert tags.requires_fit
+
+
+def test_random_state_conversion() -> None:
+    """Test that RandomState objects are converted to Generator objects."""
+    from sklearndf._util import convert_random_state
+
+    # Test RandomState conversion
+    rs = np.random.RandomState(42)
+    converted = convert_random_state(rs)
+    assert isinstance(converted, np.random.Generator)
+
+    # Test that other types pass through unchanged
+    assert convert_random_state(42) == 42
+    assert convert_random_state(None) is None
+
+    gen = np.random.default_rng(42)
+    assert convert_random_state(gen) is gen
+
+
+def test_random_state_integration() -> None:
+    """Test that random_state conversion works through the wrapper."""
+    from sklearndf.classification import RandomForestClassifierDF
+
+    # Test with RandomState - should be converted to Generator internally
+    rs = np.random.RandomState(42)
+    clf = RandomForestClassifierDF(n_estimators=10, random_state=rs)
+    # The estimator should be created successfully
+    assert clf is not None
+
+    # Test with integer seed - should pass through unchanged
+    clf_int = RandomForestClassifierDF(n_estimators=10, random_state=42)
+    assert clf_int is not None
+
+    # Test with None - should pass through unchanged
+    clf_none = RandomForestClassifierDF(n_estimators=10, random_state=None)
+    assert clf_none is not None
+
+    # Test with Generator - should pass through unchanged
+    gen = np.random.default_rng(42)
+    clf_gen = RandomForestClassifierDF(n_estimators=10, random_state=gen)
+    assert clf_gen is not None

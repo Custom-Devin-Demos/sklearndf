@@ -4,8 +4,9 @@ Auxiliary functions for internal use.
 
 import math
 import numbers
-from typing import Any, Optional, cast
+from typing import Any, Optional, Union, cast
 
+import numpy as np
 import pandas as pd
 
 
@@ -108,3 +109,24 @@ def is_scalar_nan(x: Any) -> bool:
         and isinstance(x, numbers.Real)
         and math.isnan(x)
     )
+
+
+def convert_random_state(
+    random_state: Union[int, np.random.RandomState, np.random.Generator, None],
+) -> Union[int, np.random.Generator, None]:
+    """
+    Convert random_state parameter to numpy Generator while preserving compatibility.
+
+    This function enables dual support for numpy's legacy RandomState and modern
+    Generator APIs. RandomState objects are converted to Generator objects internally,
+    while other types (int, None, Generator) are passed through unchanged.
+
+    :param random_state: the random state to convert; can be an integer seed,
+        a numpy RandomState, a numpy Generator, or None
+    :return: the converted random state; RandomState objects are converted to
+        Generator objects, while other types are returned unchanged
+    """
+    if isinstance(random_state, np.random.RandomState):
+        seed = random_state.get_state()[1][0]
+        return np.random.default_rng(seed)
+    return random_state
